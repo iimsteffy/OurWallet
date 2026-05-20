@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>같이가계부</title>
+<link rel="manifest" href="/OurWallet/manifest.json">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="같이가계부">
+<meta name="theme-color" content="#6C4FF6">
+<link rel="apple-touch-icon" href="/OurWallet/icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/fflate/0.8.1/fflate.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F4F2FB;
+  --surface: #FFFFFF;
+  --surface2: #F0EEF9;
+  --border: #E4E0F5;
+  --accent: #6C4FF6;
+  --accent-lite: #EDE9FF;
+  --pink: #F06292;
+  --pink-lite: #FDE8F0;
+  --green: #00BFA5;
+  --red: #F44336;
+  --text: #1C1830;
+  --text2: #7B7694;
+  --text3: #B5B2CC;
+  --shadow: 0 2px 16px rgba(108,79,246,.09);
+  --shadow-lg: 0 8px 32px rgba(108,79,246,.16);
+  --r: 18px; --r-sm: 12px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Noto Sans KR',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;max-width:430px;margin:0 auto;overflow-x:hidden}
+
+/* ── 헤더 ── */
+#hdr{position:sticky;top:0;z-index:80;background:rgba(244,242,251,.88);backdrop-filter:blur(14px);padding:12px 18px 0;border-bottom:1px solid var(--border)}
+.hdr-row{display:flex;align-items:center;justify-content:space-between;padding-bottom:10px}
+.logo{font-family:'Nunito',sans-serif;font-size:20px;font-weight:900;color:var(--accent);letter-spacing:-0.5px}
+.logo span{color:var(--pink)}
+.sync-wrap{display:flex;align-items:center;gap:8px}
+.sync-time{font-size:11px;color:var(--text3);font-weight:500}
+.btn-sync{display:flex;align-items:center;gap:5px;background:var(--accent);color:#fff;border:none;border-radius:99px;padding:8px 15px;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;font-family:inherit;box-shadow:0 3px 12px rgba(108,79,246,.35)}
+.btn-sync:active{transform:scale(.96)}
+
+/* ── 탭바 ── */
+#tabbar{display:flex;background:var(--surface);border-top:1px solid var(--border);position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;z-index:80;padding-bottom:env(safe-area-inset-bottom,0)}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 0 8px;cursor:pointer;color:var(--text3);font-size:10px;font-weight:600;gap:3px;border:none;background:none;transition:color .18s;font-family:inherit}
+.tab .ti{font-size:21px;transition:transform .2s}
+.tab.on{color:var(--accent)}
+.tab.on .ti{transform:scale(1.12)}
+
+/* ── 페이지 ── */
+.pg{display:none;padding:14px 14px 88px;animation:fadeUp .22s ease}
+.pg.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ── 공통 카드 ── */
+.card{background:var(--surface);border-radius:var(--r);padding:18px;box-shadow:var(--shadow);margin-bottom:12px}
+.sec-title{font-size:11px;font-weight:700;color:var(--text3);text-transform:uppercase;letter-spacing:.8px;margin:18px 0 8px 4px}
+.badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:99px;font-size:11px;font-weight:800;font-family:'Nunito',sans-serif}
+.ba{background:var(--accent);color:#fff}
+.bp{background:var(--pink);color:#fff}
+.pill{display:inline-block;background:var(--surface2);border:1px solid var(--border);border-radius:99px;padding:3px 10px;font-size:11px;color:var(--text2);font-weight:600}
+
+/* ── 프로필 ── */
+.profile-wrap{display:flex;flex-direction:column;align-items:center;padding:16px 0 8px}
+.profile-pair{display:flex;align-items:center;gap:12px}
+.av-col{display:flex;flex-direction:column;align-items:center;gap:5px}
+.av-ring{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:32px;border:3px solid;background:var(--surface);position:relative;cursor:pointer;transition:transform .2s}
+.av-ring:active{transform:scale(.93)}
+.av-ring.u1{border-color:var(--accent)}
+.av-ring.u2{border-color:var(--pink)}
+.av-cnt{position:absolute;top:-3px;right:-3px;width:20px;height:20px;border-radius:50%;font-size:10px;font-weight:800;color:#fff;border:2px solid var(--bg);display:flex;align-items:center;justify-content:center;font-family:'Nunito',sans-serif}
+.u1 .av-cnt{background:var(--accent)}
+.u2 .av-cnt{background:var(--pink)}
+.av-name{font-size:13px;font-weight:700}
+.link-icon{font-size:18px;color:var(--text3)}
+.together{margin-top:10px;background:var(--surface);border:1px solid var(--border);border-radius:99px;padding:5px 14px;font-size:12px;color:var(--text2);font-weight:500}
+.together b{color:var(--accent);font-weight:800}
+
+/* ── 월 선택 ── */
+.month-row{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.month-lbl{font-size:19px;font-weight:800;font-family:'Nunito',sans-serif}
+.month-lbl span{color:var(--accent)}
+.nav{background:none;border:1.5px solid var(--border);border-radius:8px;width:28px;height:28px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px;color:var(--text2);transition:all .15s}
+.nav:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── 요약 ── */
+.sum-row{display:flex;justify-content:space-between;align-items:center;padding:9px 0}
+.sum-row+.sum-row{border-top:1px solid var(--border)}
+.sum-label{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:700}
+.sum-amt{font-size:17px;font-weight:800;font-family:'Nunito',sans-serif}
+.apos{color:var(--green)} .aneg{color:var(--red)} .aneu{color:var(--text2)}
+
+/* ── 뷰 탭 ── */
+.vtabs{display:flex;background:var(--surface2);border-radius:var(--r-sm);padding:3px;margin-bottom:10px}
+.vtab{flex:1;text-align:center;padding:7px;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;color:var(--text2);transition:all .18s;border:none;background:none;font-family:inherit}
+.vtab.on{background:var(--surface);color:var(--text);box-shadow:0 1px 8px rgba(0,0,0,.09)}
+
+/* ── 필터 ── */
+.ftabs{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.ftabs::-webkit-scrollbar{display:none}
+.ftab{flex-shrink:0;padding:6px 13px;border-radius:99px;border:1.5px solid var(--border);background:var(--surface);font-size:12px;font-weight:600;color:var(--text2);cursor:pointer;transition:all .15s;font-family:inherit}
+.ftab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+/* ── 거래 내역 ── */
+.tx-dh{display:flex;justify-content:space-between;align-items:center;padding:14px 4px 5px;font-size:12px;color:var(--text2);font-weight:700}
+.tx-dh .dl{display:flex;align-items:center;gap:7px}
+.today-tag{background:var(--accent);color:#fff;border-radius:99px;padding:1px 8px;font-size:10px;font-weight:800}
+.tx-da{display:flex;gap:8px;font-size:12px}
+.tx-item{background:var(--surface);border-radius:var(--r-sm);padding:13px 14px;display:flex;align-items:flex-start;gap:11px;margin-bottom:5px;cursor:pointer;transition:box-shadow .18s}
+.tx-item:hover{box-shadow:var(--shadow)}
+.tx-item.expanded{box-shadow:var(--shadow-lg)}
+.tx-icon{width:40px;height:40px;border-radius:11px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;background:var(--surface2)}
+.tx-inner{flex:1;min-width:0}
+.tx-top{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+.tx-name{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+.tx-amt{font-size:14px;font-weight:800;flex-shrink:0;font-family:'Nunito',sans-serif}
+.tx-sub{font-size:11px;color:var(--text2);margin-top:3px;display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+.tx-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.tx-memo{width:100%;margin-top:8px;padding:8px 10px;border:1.5px solid var(--border);border-radius:9px;font-size:12px;font-family:inherit;color:var(--text);background:var(--surface2);outline:none;display:none;transition:border-color .18s;resize:none}
+.tx-item.expanded .tx-memo{display:block}
+.tx-memo:focus{border-color:var(--accent)}
+.memo-hint{font-size:10px;color:var(--text3);margin-top:4px;display:none}
+.tx-item.expanded .memo-hint{display:block}
+
+/* ── 달력 ── */
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cal-hd{text-align:center;font-size:11px;font-weight:700;color:var(--text3);padding:5px 0}
+.cal-hd:first-child{color:#F44336}
+.cal-hd:last-child{color:var(--accent)}
+.cal-day{text-align:center;padding:5px 1px;border-radius:9px;min-height:50px;cursor:pointer;transition:background .13s}
+.cal-day:hover{background:var(--surface2)}
+.cal-day .dn{font-size:12px;font-weight:600;margin-bottom:2px}
+.cal-day .de{font-size:9px;color:var(--red);font-weight:700;line-height:1.3}
+.cal-day .di{font-size:9px;color:var(--green);line-height:1.3}
+.cal-day.today .dn{background:var(--accent);color:#fff;border-radius:50%;width:22px;height:22px;display:flex;align-items:center;justify-content:center;margin:0 auto 2px}
+.cal-day.om{opacity:.28}
+.cal-day:nth-child(7n+1) .dn{color:#F44336}
+
+/* ── 통계 ── */
+.cat-row{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid var(--border)}
+.cat-ic{font-size:17px;width:34px;height:34px;background:var(--surface2);border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.cat-bw{flex:1}
+.cat-nm{font-size:13px;font-weight:600;display:flex;justify-content:space-between;margin-bottom:3px}
+.cat-bg{height:5px;background:var(--border);border-radius:99px;overflow:hidden}
+.cat-fill{height:100%;background:var(--accent);border-radius:99px;transition:width .5s}
+.cat-am{font-size:13px;font-weight:800;margin-left:8px;flex-shrink:0;font-family:'Nunito',sans-serif;color:var(--red)}
+.chart-wrap{position:relative;height:200px}
+
+/* ── 자산 ── */
+.net-bar{background:linear-gradient(135deg,var(--accent-lite),var(--pink-lite));border-radius:var(--r);padding:16px 18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center}
+.net-lbl{font-size:12px;color:var(--text2);font-weight:600;margin-bottom:3px}
+.net-val{font-size:22px;font-weight:900;color:var(--accent);font-family:'Nunito',sans-serif}
+.ast-sh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.ast-stl{display:flex;align-items:center;gap:7px;font-size:15px;font-weight:800}
+.ast-tot{font-size:15px;font-weight:800;font-family:'Nunito',sans-serif}
+.ast-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--border)}
+.ast-ic{font-size:20px;width:38px;height:38px;background:var(--surface2);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ast-nm{font-size:13px;font-weight:600}
+.ast-sub{font-size:11px;color:var(--text2);margin-top:1px}
+.ast-am{margin-left:auto;font-size:14px;font-weight:800;text-align:right;font-family:'Nunito',sans-serif}
+.inv-item{display:flex;align-items:center;justify-content:space-between;padding:11px 0;border-top:1px solid var(--border);gap:8px}
+.inv-nm{font-size:13px;font-weight:600;flex:1}
+.inv-bk{font-size:11px;color:var(--text3);margin-top:1px}
+.inv-rt{text-align:right}
+.inv-am{font-size:14px;font-weight:800;font-family:'Nunito',sans-serif}
+.inv-pf{font-size:11px;margin-top:1px}
+
+/* ── 공동관리 ── */
+.uc-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.uc{background:var(--surface);border-radius:var(--r);padding:14px;border:2px solid var(--border);cursor:pointer;transition:all .2s;text-align:center}
+.uc.has{border-color:var(--green)}
+.uc.u1c.has{border-color:var(--accent)}
+.uc.u2c.has{border-color:var(--pink)}
+.uc-em{font-size:30px;margin-bottom:7px}
+.uc-nm{font-size:14px;font-weight:800;margin-bottom:3px}
+.uc-st{font-size:11px;color:var(--text2)}
+.uc-cnt{font-size:11px;font-weight:700;margin-top:3px;color:var(--green)}
+.uc.u1c.has .uc-cnt{color:var(--accent)}
+.uc.u2c.has .uc-cnt{color:var(--pink)}
+.sh-urow{display:flex;gap:8px;margin-bottom:12px}
+.sh-uc{flex:1;background:var(--surface2);border-radius:var(--r-sm);padding:13px;border:1.5px solid var(--border)}
+.sh-uh{display:flex;align-items:center;gap:7px;margin-bottom:6px}
+.sh-em{font-size:20px}
+.sh-nm{font-size:13px;font-weight:800}
+.sh-stat{font-size:12px;color:var(--text2);margin-top:2px}
+.sh-stat b{color:var(--text);font-weight:700}
+
+/* ── 업로드 모달 ── */
+.ov{position:fixed;inset:0;background:rgba(15,12,40,.5);display:flex;align-items:flex-end;justify-content:center;z-index:200;opacity:0;pointer-events:none;transition:opacity .25s;backdrop-filter:blur(3px)}
+.ov.open{opacity:1;pointer-events:all}
+.sheet{background:var(--surface);border-radius:24px 24px 0 0;padding:24px 20px 36px;width:100%;max-width:430px;transform:translateY(100%);transition:transform .3s cubic-bezier(.4,0,.2,1)}
+.ov.open .sheet{transform:none}
+.sheet h3{font-size:17px;font-weight:800;margin-bottom:5px}
+.sheet p{font-size:13px;color:var(--text2);margin-bottom:16px;line-height:1.65}
+.sheet p b{color:var(--accent)}
+
+.dz{border:2px dashed var(--border);border-radius:var(--r);padding:28px 16px;text-align:center;cursor:pointer;transition:all .2s;background:var(--surface2);margin-bottom:12px}
+.dz:hover,.dz.dov{border-color:var(--accent);background:var(--accent-lite)}
+.dz-ic{font-size:36px;margin-bottom:8px}
+.dz-t{font-size:14px;font-weight:700;margin-bottom:4px}
+.dz-s{font-size:12px;color:var(--text2)}
+#fi{display:none}
+
+.pw-row{display:flex;align-items:center;gap:8px;margin-bottom:12px;background:var(--surface2);border-radius:var(--r-sm);padding:12px 14px;border:1.5px solid var(--border)}
+.pw-row label{font-size:13px;font-weight:600;color:var(--text2);flex-shrink:0}
+.pw-input{flex:1;border:none;background:none;font-size:16px;font-family:'Nunito',sans-serif;color:var(--text);outline:none;letter-spacing:4px;text-align:center}
+.pw-save{font-size:11px;font-weight:600;color:var(--accent);cursor:pointer;flex-shrink:0}
+
+.btn-p{width:100%;padding:15px;border-radius:var(--r-sm);background:var(--accent);color:#fff;border:none;font-size:15px;font-weight:800;cursor:pointer;transition:all .2s;font-family:inherit;box-shadow:0 4px 14px rgba(108,79,246,.35)}
+.btn-p:disabled{background:var(--text3);box-shadow:none;cursor:not-allowed}
+.btn-p:active{transform:scale(.97)}
+.btn-cancel{width:100%;margin-top:9px;padding:12px;background:none;border:none;font-size:14px;color:var(--text2);cursor:pointer;font-family:inherit;font-weight:600}
+.saved-pw-note{font-size:11px;color:var(--green);font-weight:600;text-align:center;margin-bottom:8px;display:none}
+
+.ld{display:none;margin-bottom:12px}
+.ld-bar{height:3px;background:var(--accent-lite);border-radius:99px;overflow:hidden}
+.ld-fill{height:100%;background:var(--accent);border-radius:99px;animation:ld 1.1s ease-in-out infinite;transform-origin:left}
+@keyframes ld{0%{width:0%;margin-left:0}50%{width:55%;margin-left:20%}100%{width:0%;margin-left:100%}}
+.ld-msg{text-align:center;font-size:12px;color:var(--text2);margin-top:6px;font-weight:600}
+
+/* ── 파트너 이름 모달 ── */
+.pn-input{width:100%;padding:13px 15px;border-radius:var(--r-sm);border:1.5px solid var(--border);font-size:16px;font-family:inherit;color:var(--text);background:var(--surface2);margin-bottom:13px;outline:none;transition:border-color .2s}
+.pn-input:focus{border-color:var(--accent)}
+
+/* ── 빈 상태 ── */
+.empty{text-align:center;padding:48px 16px;color:var(--text2)}
+.empty .ei{font-size:44px;margin-bottom:10px}
+.empty h3{font-size:15px;font-weight:800;color:var(--text);margin-bottom:5px}
+.empty p{font-size:13px;line-height:1.7}
+
+/* ── 토스트 ── */
+#toast{position:fixed;bottom:88px;left:50%;transform:translateX(-50%) translateY(12px);background:var(--text);color:#fff;padding:10px 20px;border-radius:99px;font-size:13px;font-weight:700;opacity:0;transition:all .28s;z-index:300;white-space:nowrap;pointer-events:none}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- 헤더 -->
+<div id="hdr">
+  <div class="hdr-row">
+    <div class="logo">같이<span>가계부</span></div>
+    <div class="sync-wrap">
+      <div class="sync-time" id="sync-time"></div>
+      <button class="btn-sync" onclick="openUpload()">📂 동기화</button>
+    </div>
+  </div>
+</div>
+
+<!-- ─── 홈 ─── -->
+<div class="pg on" id="pg-home">
+  <div class="profile-wrap">
+    <div class="profile-pair">
+      <div class="av-col">
+        <div class="av-ring u1" onclick="clickAv('u1')">🐣<div class="av-cnt" id="ac1">0</div></div>
+        <div class="av-name" id="an1">정민세</div>
+      </div>
+      <div class="link-icon">🔗</div>
+      <div class="av-col">
+        <div class="av-ring u2" onclick="clickAv('u2')">🐻<div class="av-cnt" id="ac2">0</div></div>
+        <div class="av-name" id="an2">파트너</div>
+      </div>
+    </div>
+    <div class="together" id="together-txt">함께 공동관리를 시작해보세요</div>
+  </div>
+
+  <div class="card">
+    <div class="month-row">
+      <button class="nav" onclick="chMonth(-1)">‹</button>
+      <div class="month-lbl" id="home-mlbl">-</div>
+      <button class="nav" onclick="chMonth(1)">›</button>
+      <div style="margin-left:auto"><span class="pill" id="home-dr"></span></div>
+    </div>
+    <div id="home-sum"></div>
+  </div>
+
+  <div id="home-methods"></div>
+</div>
+
+<!-- ─── 가계부 ─── -->
+<div class="pg" id="pg-ledger">
+  <div style="position:sticky;top:56px;z-index:50;background:var(--bg);padding:6px 0">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+      <div class="month-row" style="margin-bottom:0">
+        <button class="nav" onclick="chMonth(-1)">‹</button>
+        <div class="month-lbl" id="led-mlbl">-</div>
+        <button class="nav" onclick="chMonth(1)">›</button>
+      </div>
+    </div>
+    <div class="vtabs">
+      <button class="vtab on" onclick="swView('daily',this)">일별</button>
+      <button class="vtab" onclick="swView('cal',this)">달력</button>
+      <button class="vtab" onclick="swView('stats',this)">통계</button>
+    </div>
+    <div class="ftabs">
+      <button class="ftab on" onclick="swFilter('all',this)">전체</button>
+      <button class="ftab" onclick="swFilter('지출',this)">지출</button>
+      <button class="ftab" onclick="swFilter('수입',this)">수입</button>
+      <button class="ftab" onclick="swFilter('이체',this)">이체</button>
+    </div>
+  </div>
+
+  <div class="card" style="padding:12px 16px;margin-bottom:6px">
+    <div style="display:flex;justify-content:space-between">
+      <div><div style="font-size:10px;color:var(--text2);margin-bottom:2px;font-weight:600">총 수입</div>
+        <div class="sum-amt apos" id="led-inc">-</div></div>
+      <div style="text-align:right"><div style="font-size:10px;color:var(--text2);margin-bottom:2px;font-weight:600">총 지출</div>
+        <div class="sum-amt aneg" id="led-exp">-</div></div>
+    </div>
+  </div>
+
+  <div id="led-content"></div>
+</div>
+
+<!-- ─── 자산 ─── -->
+<div class="pg" id="pg-assets">
+  <div class="sec-title">자산 현황</div>
+  <div id="ast-content"><div class="empty"><div class="ei">🏦</div><h3>자산 정보 없음</h3><p>파일을 업로드하면<br>자산 현황이 보여요</p></div></div>
+</div>
+
+<!-- ─── 공동관리 ─── -->
+<div class="pg" id="pg-shared">
+  <div class="sec-title">구성원 데이터</div>
+  <div class="uc-grid">
+    <div class="uc u1c" id="uc1" onclick="openUploadFor('u1')">
+      <div class="uc-em">🐣</div>
+      <div class="uc-nm" id="ucn1">정민세</div>
+      <div class="uc-st" id="ucs1">파일 없음</div>
+      <div class="uc-cnt" id="ucc1"></div>
+    </div>
+    <div class="uc u2c" id="uc2" onclick="openUploadFor('u2')">
+      <div class="uc-em">🐻</div>
+      <div class="uc-nm" id="ucn2">파트너</div>
+      <div class="uc-st" id="ucs2">파일 없음</div>
+      <div class="uc-cnt" id="ucc2"></div>
+    </div>
+  </div>
+  <div class="sec-title">이번달 공동 현황</div>
+  <div id="sh-sum"></div>
+  <div class="sec-title">지출 비교</div>
+  <div class="card"><div class="chart-wrap"><canvas id="sh-chart"></canvas></div></div>
+</div>
+
+<!-- 탭바 -->
+<div id="tabbar">
+  <button class="tab on" onclick="swTab('home',this)"><span class="ti">🏠</span>홈</button>
+  <button class="tab" onclick="swTab('ledger',this)"><span class="ti">📒</span>가계부</button>
+  <button class="tab" onclick="swTab('assets',this)"><span class="ti">🏦</span>자산</button>
+  <button class="tab" onclick="swTab('shared',this)"><span class="ti">👫</span>공동관리</button>
+</div>
+
+<!-- ─── 업로드 모달 ─── -->
+<div class="ov" id="ov-upload">
+  <div class="sheet">
+    <h3 id="modal-title">📂 파일 동기화</h3>
+    <p>뱅크샐러드 <b>데이터 내보내기</b>로 받은 <b>.zip 파일</b>을 가져오세요.<br>모든 처리는 내 기기에서만 이루어져요.</p>
+
+    <div class="dz" id="dz" onclick="document.getElementById('fi').click()" ondragover="dvOv(event)" ondragleave="dvLv(event)" ondrop="dvDp(event)">
+      <div class="dz-ic">📦</div>
+      <div class="dz-t" id="dz-t">zip 파일을 탭하거나 끌어다 놓으세요</div>
+      <div class="dz-s" id="dz-s">정민세님_날짜~날짜.zip</div>
+    </div>
+    <input type="file" id="fi" accept=".zip,.xlsx" onchange="onFile(event)">
+
+    <div class="pw-row" id="pw-row">
+      <label>🔑 비밀번호</label>
+      <input type="password" class="pw-input" id="pw-in" inputmode="numeric" maxlength="4" placeholder="- - - -">
+      <span class="pw-save" onclick="savePw()" id="pw-save-btn">저장</span>
+    </div>
+    <div class="saved-pw-note" id="saved-pw-note">✅ 저장된 비밀번호가 자동 입력됐어요</div>
+
+    <div class="ld" id="ld"><div class="ld-bar"><div class="ld-fill"></div></div><div class="ld-msg" id="ld-msg">처리 중...</div></div>
+
+    <button class="btn-p" id="go-btn" onclick="doProcess()" disabled>파일을 선택해주세요</button>
+    <button class="btn-cancel" onclick="closeOv('ov-upload')">취소</button>
+  </div>
+</div>
+
+<!-- ─── 파트너 이름 모달 ─── -->
+<div class="ov" id="ov-partner">
+  <div class="sheet">
+    <h3>👫 파트너 이름 변경</h3>
+    <p>파트너의 이름을 입력해주세요</p>
+    <input type="text" class="pn-input" id="pn-in" placeholder="이름 입력" maxlength="8">
+    <button class="btn-p" onclick="savePartner()">저장</button>
+    <button class="btn-cancel" onclick="closeOv('ov-partner')">취소</button>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ═══════════════════ STATE ═══════════════════
+const S = {
+  u: {
+    u1:{name:'정민세',em:'🐣',color:'#6C4FF6',tx:[],assets:null,synced:null},
+    u2:{name:'파트너',em:'🐻',color:'#F06292',tx:[],assets:null,synced:null},
+  },
+  y: new Date().getFullYear(),
+  m: new Date().getMonth(),
+  view:'daily', filter:'all',
+  pendingFile:null, pendingUid:'u1',
+  shChart:null,
+  memos:{},        // txId → memo (공동 편집)
+  savedPw: null,   // 저장된 비밀번호
+};
+
+// ── Artifact 영구 저장소 연동 ──
+async function stSave(key, val) {
+  try { await window.storage?.set(key, JSON.stringify(val)); } catch(e){}
+}
+async function stLoad(key) {
+  try {
+    const r = await window.storage?.get(key);
+    return r ? JSON.parse(r.value) : null;
+  } catch(e){ return null; }
+}
+
+// ══════════════ 초기 로드 ══════════════
+async function init() {
+  // 저장된 비밀번호 복원
+  const pw = await stLoad('savedPw');
+  if (pw) S.savedPw = pw;
+
+  // 저장된 파트너 이름
+  const pname = await stLoad('partnerName');
+  if (pname) S.u.u2.name = pname;
+
+  // 저장된 거래 내역 복원
+  for (const uid of ['u1','u2']) {
+    const tx = await stLoad(`tx_${uid}`);
+    if (tx && Array.isArray(tx)) {
+      S.u[uid].tx = tx;
+      const st = await stLoad(`synced_${uid}`);
+      if (st) S.u[uid].synced = new Date(st);
+    }
+    const assets = await stLoad(`assets_${uid}`);
+    if (assets) S.u[uid].assets = assets;
+  }
+
+  // 저장된 메모 복원
+  const memos = await stLoad('memos');
+  if (memos) S.memos = memos;
+
+  renderAll();
+}
+
+// ══════════════ 파일 처리 ══════════════
+let _uid = 'u1';
+
+function openUpload() { _uid = 'u1'; openUpl(); }
+function openUploadFor(uid) { _uid = uid; openUpl(); }
+
+function openUpl() {
+  S.pendingFile = null;
+  document.getElementById('dz-t').textContent = 'zip 파일을 탭하거나 끌어다 놓으세요';
+  document.getElementById('dz-s').textContent = '정민세님_날짜~날짜.zip';
+  document.getElementById('fi').value = '';
+  document.getElementById('go-btn').disabled = true;
+  document.getElementById('go-btn').textContent = '파일을 선택해주세요';
+  document.getElementById('ld').style.display = 'none';
+  document.getElementById('modal-title').textContent = `📂 ${S.u[_uid].name} 파일 동기화`;
+
+  // 저장된 비밀번호 자동 입력
+  const pwIn = document.getElementById('pw-in');
+  const note = document.getElementById('saved-pw-note');
+  if (S.savedPw) {
+    pwIn.value = S.savedPw;
+    note.style.display = 'block';
+  } else {
+    pwIn.value = '';
+    note.style.display = 'none';
+  }
+
+  openOv('ov-upload');
+}
+
+function savePw() {
+  const v = document.getElementById('pw-in').value;
+  if (!v || v.length !== 4) { toast('⚠️ 4자리 비밀번호를 입력해주세요'); return; }
+  S.savedPw = v;
+  stSave('savedPw', v);
+  document.getElementById('saved-pw-note').style.display = 'block';
+  document.getElementById('saved-pw-note').textContent = '✅ 비밀번호가 저장됐어요';
+  toast('🔑 비밀번호 저장 완료!');
+}
+
+function dvOv(e){e.preventDefault();document.getElementById('dz').classList.add('dov')}
+function dvLv(e){document.getElementById('dz').classList.remove('dov')}
+function dvDp(e){e.preventDefault();document.getElementById('dz').classList.remove('dov');const f=e.dataTransfer.files[0];if(f)loadFile(f)}
+function onFile(e){const f=e.target.files[0];if(f)loadFile(f)}
+
+function loadFile(f) {
+  S.pendingFile = f;
+  document.getElementById('dz-t').textContent = '✅ ' + f.name;
+  document.getElementById('dz-s').textContent = fmtBytes(f.size);
+  document.getElementById('go-btn').disabled = false;
+  document.getElementById('go-btn').textContent = '가져오기';
+}
+
+async function doProcess() {
+  if (!S.pendingFile) return;
+  const f = S.pendingFile;
+  const pw = document.getElementById('pw-in').value || S.savedPw || '';
+
+  showLd('파일 읽는 중...');
+  try {
+    let xlsxBuf;
+    if (f.name.endsWith('.zip')) {
+      xlsxBuf = await unzipXlsx(f, pw);
+    } else {
+      xlsxBuf = await f.arrayBuffer();
+    }
+    showLd('거래 내역 분석 중...');
+    await tick();
+    parseXlsx(xlsxBuf, _uid);
+
+    // 영구 저장
+    await stSave(`tx_${_uid}`, S.u[_uid].tx);
+    await stSave(`synced_${_uid}`, S.u[_uid].synced?.toISOString());
+    if (S.u[_uid].assets) await stSave(`assets_${_uid}`, S.u[_uid].assets);
+
+    closeOv('ov-upload');
+    toast(`✅ ${S.u[_uid].name} 데이터 로드 완료!`);
+    renderAll();
+  } catch(err) {
+    hideLd();
+    toast('❌ ' + (err.message || '파일 처리 실패'));
+    console.error(err);
+  }
+}
+
+// ── ZipCrypto 복호화 (fflate) ──
+async function unzipXlsx(file, password) {
+  const buf = await file.arrayBuffer();
+  const u8 = new Uint8Array(buf);
+  return new Promise((res, rej) => {
+    const opts = {};
+    if (password) opts.password = new TextEncoder().encode(password);
+    fflate.unzip(u8, opts, (err, files) => {
+      if (err) { rej(new Error('압축 해제 실패. 비밀번호를 확인해주세요.')); return; }
+      const key = Object.keys(files).find(k => k.endsWith('.xlsx'));
+      if (!key) { rej(new Error('zip 안에 xlsx 파일이 없어요')); return; }
+      res(files[key].buffer);
+    });
+  });
+}
+
+// ── xlsx 파싱 ──
+function parseXlsx(buf, uid) {
+  const wb = XLSX.read(buf, {type:'array', cellDates:true});
+
+  // 가계부 내역
+  const ws = wb.Sheets['가계부 내역'];
+  if (!ws) throw new Error("'가계부 내역' 시트를 찾을 수 없어요");
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:false, dateNF:'yyyy-mm-dd'});
+  const tx = [];
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r[0]) continue;
+    const dateStr = typeof r[0]==='string' ? r[0].substring(0,10) : fmtDate(r[0]);
+    const amt = parseFloat(String(r[6]).replace(/,/g,'')) || 0;
+    tx.push({
+      id: uid+'_'+i,
+      uid, date:dateStr, time:r[1]||'',
+      type:r[2]||'', cat:r[3]||'기타', subcat:r[4]||'',
+      merchant:r[5]||'', amount:amt,
+      method:r[8]||'', memo:r[9]||'',
+    });
+  }
+  S.u[uid].tx = tx;
+
+  // 자산
+  const ws2 = wb.Sheets['뱅샐현황'];
+  if (ws2) S.u[uid].assets = parseAssets(ws2);
+
+  S.u[uid].synced = new Date();
+}
+
+function parseAssets(ws) {
+  const rows = XLSX.utils.sheet_to_json(ws, {header:1, raw:false});
+  const a = {checking:[], savings:[], loans:[], investments:[]};
+  let sec = '';
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i]; if (!r) continue;
+    const f = r[0] ? String(r[0]) : '';
+    if (f.includes('3.재무현황')) { sec='asset'; continue; }
+    if (f.includes('4.보험')) { sec=''; continue; }
+    if (f.includes('5.투자')) { sec='invest'; continue; }
+    if (f.includes('6.대출')) { sec='loan'; continue; }
+    if (f.includes('7.')) { sec=''; continue; }
+    if (sec === 'asset') {
+      // 자유입출금/예적금 등
+      if (!f && r[1] && r[2]) {
+        const amt = pAmt(r[2]);
+        if (amt > 0) a.savings.push({name:r[1], amount:amt});
+      }
+      if (r[5] && r[6]) { // 부채 열
+        const amt = pAmt(r[6]);
+        if (amt > 0) a.loans.push({name:r[5], amount:amt});
+      }
+    }
+    if (sec === 'invest') {
+      if (r[2] && r[3] && r[4] && !String(r[2]).includes('상품명') && !String(r[2]).includes('총계')) {
+        a.investments.push({
+          name:r[2], broker:r[1]||'',
+          principal:pAmt(r[3]), value:pAmt(r[4]),
+          rate:parseFloat(r[5])||0
+        });
+      }
+    }
+    if (sec === 'loan') {
+      if (r[2] && r[3] && !String(r[2]).includes('상품명') && !String(r[2]).includes('총계')) {
+        a.loans.push({name:r[2], broker:r[1]||'', amount:pAmt(r[4]||r[3])});
+      }
+    }
+  }
+  return a;
+}
+
+// ══════════════ 렌더링 ══════════════
+function renderAll() {
+  renderHome(); renderLedger(); renderAssets(); renderShared(); updateUcards(); updateSyncTime();
+}
+
+const CAT = {'식비':'🍽️','카페/간식':'☕','교통':'🚌','자동차':'🚗','패션/쇼핑':'👗',
+  '의료/건강':'💊','통신/구독':'📱','주거':'🏠','생활':'🏡','문화/여가':'🎬',
+  '여행/숙박':'✈️','뷰티/미용':'💅','약속/모임':'🍻','카드/금융':'💳',
+  '저축':'🏦','이체':'💸','내계좌이체':'🔄','이자':'💰','친구':'👥','기타':'📌'};
+
+// ─ 홈 ─
+function renderHome() {
+  const {y,m} = S;
+  document.getElementById('home-mlbl').innerHTML = `${y}년 <span>${m+1}월</span>`;
+  document.getElementById('led-mlbl').innerHTML = `<span>${m+1}월</span>`;
+  document.getElementById('home-dr').textContent = `${y}.${p2(m+1)}.01 ~ ${y}.${p2(m+1)}.${lastDay(y,m)}`;
+
+  const all = allTx(), mo = byMonth(all);
+  const inc = sum(mo,'수입'), exp = sum(mo,'지출');
+  const inCnt = mo.filter(t=>t.type==='수입').length;
+  const exCnt = mo.filter(t=>t.type==='지출').length;
+
+  // 함께한 날
+  if (all.length > 0) {
+    const first = new Date(all.map(t=>t.date).sort()[0]+'T00:00:00');
+    const diff = Math.floor((new Date()-first)/86400000);
+    document.getElementById('together-txt').innerHTML = `함께 공동관리한 지 <b>${diff}일째</b>`;
+  }
+
+  const el = document.getElementById('home-sum');
+  if (all.length === 0) {
+    el.innerHTML = `<div class="empty" style="padding:24px 0"><div class="ei">📂</div><p>파일을 업로드하면<br>자동으로 내역이 보여요</p></div>`;
+    document.getElementById('home-methods').innerHTML = '';
+    return;
+  }
+  el.innerHTML = `
+    <div class="sum-row"><div class="sum-label">수입 <span class="badge ba">${inCnt}</span></div><div class="sum-amt apos">+${fmt(inc)}원</div></div>
+    <div class="sum-row"><div class="sum-label">지출 <span class="badge ba">${exCnt}</span></div><div class="sum-amt aneg">-${fmt(exp)}원</div></div>`;
+
+  // 결제수단별
+  const byM = {};
+  mo.filter(t=>t.type==='지출').forEach(t=>{const k=t.method||'기타';byM[k]=(byM[k]||0)+Math.abs(t.amount);});
+  const sorted = Object.entries(byM).sort((a,b)=>b[1]-a[1]).slice(0,5);
+  let h = `<div class="sec-title">결제수단별 지출</div><div class="card">`;
+  if (!sorted.length) { h += `<div style="text-align:center;color:var(--text2);font-size:13px;padding:12px">지출 내역 없음</div>`; }
+  sorted.forEach(([name,amt],i) => {
+    const u1c = mo.filter(t=>t.type==='지출'&&(t.method||'기타')===name&&t.uid==='u1').length;
+    const u2c = mo.filter(t=>t.type==='지출'&&(t.method||'기타')===name&&t.uid==='u2').length;
+    h += `<div style="display:flex;align-items:center;gap:10px;padding:11px 0;${i?'border-top:1px solid var(--border)':''}">
+      <div style="font-size:22px">${mIcon(name)}</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:13px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${name}</div>
+        <div style="font-size:11px;color:var(--text2);display:flex;gap:6px;margin-top:2px">
+          ${u1c?`<span>${S.u.u1.em} ${u1c}건</span>`:''}${u2c?`<span>${S.u.u2.em} ${u2c}건</span>`:''}
+        </div>
+      </div>
+      <div style="font-size:14px;font-weight:800;color:var(--red);font-family:'Nunito',sans-serif">-${fmt(amt)}원</div>
+    </div>`;
+  });
+  document.getElementById('home-methods').innerHTML = h + '</div>';
+  document.getElementById('ac1').textContent = S.u.u1.tx.length ? '✓':'0';
+  document.getElementById('ac2').textContent = S.u.u2.tx.length ? '✓':'0';
+}
+
+// ─ 가계부 ─
+function renderLedger() {
+  const mo = byMonth(allTx());
+  let fil = mo;
+  if (S.filter !== 'all') fil = mo.filter(t=>t.type===S.filter);
+  const inc = sum(mo,'수입'), exp = sum(mo,'지출');
+  document.getElementById('led-inc').textContent = '+'+fmt(inc)+'원';
+  document.getElementById('led-exp').textContent = '-'+fmt(exp)+'원';
+  const el = document.getElementById('led-content');
+  if (S.u.u1.tx.length===0 && S.u.u2.tx.length===0) {
+    el.innerHTML=`<div class="empty"><div class="ei">📂</div><h3>내역 없음</h3><p>동기화 버튼을 눌러<br>파일을 가져오세요</p></div>`; return;
+  }
+  if (S.view==='daily') { el.innerHTML = renderDaily(fil); bindMemos(el); }
+  else if (S.view==='cal') el.innerHTML = renderCal(mo);
+  else { el.innerHTML = renderStats(mo); renderStatsChart(mo); }
+}
+
+function renderDaily(txList) {
+  if (!txList.length) return `<div class="empty" style="padding:40px 0"><div class="ei">🔍</div><p>해당 내역이 없어요</p></div>`;
+  const grp = {};
+  txList.forEach(t=>{if(!grp[t.date])grp[t.date]=[];grp[t.date].push(t);});
+  const td = todayStr();
+  let h = '';
+  Object.keys(grp).sort((a,b)=>b.localeCompare(a)).forEach(date => {
+    const dx = grp[date];
+    const di = dx.filter(t=>t.type==='수입').reduce((a,t)=>a+Math.abs(t.amount),0);
+    const de = dx.filter(t=>t.type==='지출').reduce((a,t)=>a+Math.abs(t.amount),0);
+    const d = new Date(date+'T00:00:00');
+    const lbl = `${d.getMonth()+1}월 ${d.getDate()}일 (${['일','월','화','수','목','금','토'][d.getDay()]})`;
+    h += `<div class="tx-dh">
+      <div class="dl"><span>${lbl}</span>${date===td?'<span class="today-tag">오늘</span>':''}</div>
+      <div class="tx-da">${di?`<span class="apos">+${fmt(di)}</span>`:''}${de?`<span class="aneg">-${fmt(de)}</span>`:''}</div>
+    </div>`;
+    dx.forEach(t => {
+      const u = S.u[t.uid];
+      const ac = t.type==='수입'?'apos':t.type==='이체'?'aneu':'aneg';
+      const sg = t.type==='수입'?'+':t.type==='이체'?'':'-';
+      const memo = S.memos[t.id] !== undefined ? S.memos[t.id] : (t.memo||'');
+      h += `<div class="tx-item" onclick="toggleTx(this)">
+        <div class="tx-icon">${CAT[t.cat]||'📌'}</div>
+        <div class="tx-inner">
+          <div class="tx-top">
+            <div class="tx-name">${t.merchant||t.cat}</div>
+            <div class="tx-amt ${ac}">${sg}${fmt(Math.abs(t.amount))}원</div>
+          </div>
+          <div class="tx-sub">
+            <span class="tx-dot" style="background:${u.color}"></span>
+            <span>${u.name}</span>
+            ${t.method?`<span>·</span><span>${t.method}</span>`:''}
+            ${t.subcat&&t.subcat!=='미분류'?`<span>·</span><span>${t.subcat}</span>`:''}
+          </div>
+          <textarea class="tx-memo" data-id="${t.id}" rows="1" placeholder="메모 입력 (두 사람 모두 편집 가능)...">${esc(memo)}</textarea>
+          <div class="memo-hint">💡 메모는 저장되며 상대방도 볼 수 있어요</div>
+        </div>
+      </div>`;
+    });
+  });
+  return h;
+}
+
+function bindMemos(el) {
+  el.querySelectorAll('.tx-memo').forEach(ta => {
+    ta.addEventListener('input', async e => {
+      const id = e.target.dataset.id;
+      S.memos[id] = e.target.value;
+      await stSave('memos', S.memos);
+    });
+  });
+}
+
+function renderCal(txList) {
+  const {y,m} = S;
+  const fd = new Date(y,m,1).getDay(), ld = lastDay(y,m);
+  const dm = {};
+  txList.forEach(t=>{const d=parseInt(t.date.split('-')[2]);if(!dm[d])dm[d]={i:0,e:0};if(t.type==='수입')dm[d].i+=Math.abs(t.amount);if(t.type==='지출')dm[d].e+=Math.abs(t.amount);});
+  const dnames = ['일','월','화','수','목','금','토'];
+  let h = `<div class="card"><div class="cal-grid">`;
+  dnames.forEach(d=>h+=`<div class="cal-hd">${d}</div>`);
+  for(let i=0;i<fd;i++) h+=`<div class="cal-day om"></div>`;
+  const now = new Date();
+  for(let d=1;d<=ld;d++){
+    const isT = now.getFullYear()===y&&now.getMonth()===m&&now.getDate()===d;
+    const v = dm[d];
+    h+=`<div class="cal-day ${isT?'today':''}">
+      <div class="dn">${d}</div>
+      ${v&&v.e?`<div class="de">-${fmtS(v.e)}</div>`:''}
+      ${v&&v.i?`<div class="di">+${fmtS(v.i)}</div>`:''}
+    </div>`;
+  }
+  return h+'</div></div>';
+}
+
+function renderStats(txList) {
+  const bc = {};
+  txList.filter(t=>t.type==='지출').forEach(t=>bc[t.cat]=(bc[t.cat]||0)+Math.abs(t.amount));
+  const tot = Object.values(bc).reduce((a,b)=>a+b,0);
+  const sorted = Object.entries(bc).sort((a,b)=>b[1]-a[1]);
+  let h = `<div class="card" style="margin-bottom:10px"><div class="chart-wrap"><canvas id="st-chart"></canvas></div></div><div class="card">`;
+  sorted.forEach(([cat,amt])=>{
+    const pct = tot?(amt/tot*100).toFixed(1):0;
+    h+=`<div class="cat-row"><div class="cat-ic">${CAT[cat]||'📌'}</div>
+      <div class="cat-bw"><div class="cat-nm"><span>${cat}</span><span style="color:var(--text3);font-size:11px">${pct}%</span></div>
+      <div class="cat-bg"><div class="cat-fill" style="width:${pct}%"></div></div></div>
+      <div class="cat-am">-${fmt(amt)}원</div></div>`;
+  });
+  return h+'</div>';
+}
+
+function renderStatsChart(txList) {
+  setTimeout(()=>{
+    const cv = document.getElementById('st-chart'); if(!cv) return;
+    const bc = {};
+    txList.filter(t=>t.type==='지출').forEach(t=>bc[t.cat]=(bc[t.cat]||0)+Math.abs(t.amount));
+    const sorted = Object.entries(bc).sort((a,b)=>b[1]-a[1]).slice(0,7);
+    const C = ['#6C4FF6','#F06292','#00BFA5','#F44336','#FFB74D','#4DD0E1','#AB47BC'];
+    new Chart(cv,{type:'doughnut',data:{labels:sorted.map(e=>e[0]),datasets:[{data:sorted.map(e=>e[1]),backgroundColor:C,borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{position:'bottom',labels:{font:{size:11},boxWidth:12}}}}});
+  },50);
+}
+
+// ─ 자산 ─
+function renderAssets() {
+  const el = document.getElementById('ast-content');
+  const hasAny = S.u.u1.assets || S.u.u2.assets;
+  if (!hasAny) { el.innerHTML=`<div class="empty"><div class="ei">🏦</div><h3>자산 정보 없음</h3><p>파일을 업로드하면<br>자산 현황이 보여요</p></div>`; return; }
+  let h = '';
+  for(const uid of ['u1','u2']) {
+    const u = S.u[uid]; if(!u.assets) continue;
+    const a = u.assets;
+    h += `<div style="display:flex;align-items:center;gap:7px;margin:14px 0 7px 3px"><span style="font-size:18px">${u.em}</span><span style="font-size:13px;font-weight:800;color:var(--text2)">${u.name}</span></div>`;
+    if (a.investments?.length) {
+      const tot = a.investments.reduce((s,i)=>s+i.value,0);
+      h += `<div class="card" style="margin-bottom:10px"><div class="ast-sh"><div class="ast-stl">💹 투자 <span class="badge ba">${a.investments.length}</span></div><div class="ast-tot">${fmt(tot)}원</div></div>`;
+      a.investments.forEach(v=>{const pa=v.value-v.principal;h+=`<div class="inv-item"><div><div class="inv-nm">${v.name}</div><div class="inv-bk">${v.broker}</div></div><div class="inv-rt"><div class="inv-am">${fmt(v.value)}원</div><div class="inv-pf ${pa>=0?'apos':'aneg'}">${pa>=0?'+':''}${fmt(pa)}원 (${v.rate.toFixed(2)}%)</div></div></div>`;});
+      h += '</div>';
+    }
+    if (a.savings?.length) {
+      const tot = a.savings.reduce((s,i)=>s+i.amount,0);
+      h += `<div class="card" style="margin-bottom:10px"><div class="ast-sh"><div class="ast-stl">🏦 예적금/계좌 <span class="badge ba">${a.savings.length}</span></div><div class="ast-tot">${fmt(tot)}원</div></div>`;
+      a.savings.forEach(v=>h+=`<div class="ast-item"><div class="ast-ic">💰</div><div><div class="ast-nm">${v.name}</div></div><div class="ast-am">${fmt(v.amount)}원</div></div>`);
+      h += '</div>';
+    }
+    if (a.loans?.length) {
+      const tot = a.loans.reduce((s,i)=>s+i.amount,0);
+      h += `<div class="card" style="margin-bottom:10px"><div class="ast-sh"><div class="ast-stl">🏛️ 대출 <span class="badge" style="background:var(--red);color:#fff">${a.loans.length}</span></div><div class="ast-tot aneg">-${fmt(tot)}원</div></div>`;
+      a.loans.forEach(v=>h+=`<div class="ast-item"><div class="ast-ic">🔑</div><div><div class="ast-nm">${v.name}</div></div><div class="ast-am aneg">-${fmt(v.amount)}원</div></div>`);
+      h += '</div>';
+    }
+  }
+  el.innerHTML = h;
+}
+
+// ─ 공동관리 ─
+function renderShared() {
+  const mo = byMonth(allTx());
+  const u1m = byMonth(S.u.u1.tx), u2m = byMonth(S.u.u2.tx);
+  const u1e=sum(u1m,'지출'),u2e=sum(u2m,'지출'),u1i=sum(u1m,'수입'),u2i=sum(u2m,'수입');
+  const el = document.getElementById('sh-sum');
+  if (!mo.length) { el.innerHTML=`<div class="empty" style="padding:24px 0"><p>두 사람 모두 파일을 업로드하면<br>공동 현황을 볼 수 있어요</p></div>`; return; }
+  const totI=u1i+u2i, totE=u1e+u2e;
+  el.innerHTML = `<div class="card" style="margin-bottom:10px">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+      <div style="font-size:15px;font-weight:800">공동가계부 ${S.m+1}월</div>
+      <span class="pill">${S.y}.${p2(S.m+1)}.01~${lastDay(S.y,S.m)}</span>
+    </div>
+    <div class="sum-row"><div class="sum-label">수입 <span class="badge ba">${mo.filter(t=>t.type==='수입').length}</span></div><div class="sum-amt apos">+${fmt(totI)}원</div></div>
+    <div class="sum-row"><div class="sum-label">지출 <span class="badge ba">${mo.filter(t=>t.type==='지출').length}</span></div><div class="sum-amt aneg">-${fmt(totE)}원</div></div>
+  </div>
+  <div class="sh-urow">
+    <div class="sh-uc"><div class="sh-uh"><span class="sh-em">${S.u.u1.em}</span><span class="sh-nm">${S.u.u1.name}</span></div>
+      <div class="sh-stat">지출 <b>-${fmt(u1e)}원</b></div><div class="sh-stat">수입 <b>+${fmt(u1i)}원</b></div><div class="sh-stat">${u1m.length}건</div></div>
+    <div class="sh-uc"><div class="sh-uh"><span class="sh-em">${S.u.u2.em}</span><span class="sh-nm">${S.u.u2.name}</span></div>
+      <div class="sh-stat">지출 <b>-${fmt(u2e)}원</b></div><div class="sh-stat">수입 <b>+${fmt(u2i)}원</b></div><div class="sh-stat">${u2m.length}건</div></div>
+  </div>`;
+  renderSharedChart(u1m, u2m);
+}
+
+function renderSharedChart(u1tx, u2tx) {
+  const cats = Object.keys(CAT).filter(c=>!['이체','내계좌이체','이자','친구','저축'].includes(c));
+  const bc1={},bc2={};
+  u1tx.filter(t=>t.type==='지출').forEach(t=>bc1[t.cat]=(bc1[t.cat]||0)+Math.abs(t.amount));
+  u2tx.filter(t=>t.type==='지출').forEach(t=>bc2[t.cat]=(bc2[t.cat]||0)+Math.abs(t.amount));
+  const active = cats.filter(c=>bc1[c]||bc2[c]);
+  if (!active.length) return;
+  const cv = document.getElementById('sh-chart'); if(!cv) return;
+  if (S.shChart) S.shChart.destroy();
+  S.shChart = new Chart(cv,{type:'bar',data:{
+    labels:active.map(c=>CAT[c]+' '+c),
+    datasets:[
+      {label:S.u.u1.name,data:active.map(c=>bc1[c]||0),backgroundColor:'#6C4FF688',borderColor:'#6C4FF6',borderWidth:1.5,borderRadius:4},
+      {label:S.u.u2.name,data:active.map(c=>bc2[c]||0),backgroundColor:'#F0629288',borderColor:'#F06292',borderWidth:1.5,borderRadius:4},
+    ]
+  },options:{responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{position:'top',labels:{font:{size:12},boxWidth:12}}},scales:{x:{ticks:{callback:v=>fmtS(v),font:{size:10}},grid:{color:'#f0eef8'}},y:{ticks:{font:{size:11}},grid:{display:false}}}}});
+}
+
+function updateUcards() {
+  for(const uid of ['u1','u2']) {
+    const u=S.u[uid], idx=uid==='u1'?1:2;
+    document.getElementById(`ucn${idx}`).textContent = u.name;
+    document.getElementById(`an${idx}`).textContent = u.name;
+    if(u.tx.length){
+      document.getElementById(`uc${idx}`).classList.add('has');
+      document.getElementById(`ucs${idx}`).textContent = u.synced ? relTime(u.synced) : '데이터 있음';
+      document.getElementById(`ucc${idx}`).textContent = `${u.tx.length}건 거래내역`;
+    } else {
+      document.getElementById(`uc${idx}`).classList.remove('has');
+      document.getElementById(`ucs${idx}`).textContent = '탭하여 업로드';
+      document.getElementById(`ucc${idx}`).textContent = '';
+    }
+  }
+}
+
+function updateSyncTime() {
+  const t = S.u.u1.synced || S.u.u2.synced;
+  document.getElementById('sync-time').textContent = t ? relTime(t) : '';
+}
+
+// ══════════════ UI 헬퍼 ══════════════
+function swTab(id, el) {
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  document.getElementById('pg-'+id).classList.add('on');
+  el.classList.add('on');
+}
+function swView(v,el){S.view=v;document.querySelectorAll('.vtab').forEach(t=>t.classList.remove('on'));el.classList.add('on');renderLedger();}
+function swFilter(f,el){S.filter=f;document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('on'));el.classList.add('on');renderLedger();}
+function chMonth(d){S.m+=d;if(S.m>11){S.m=0;S.y++;}if(S.m<0){S.m=11;S.y--;}renderAll();}
+function toggleTx(el){el.classList.toggle('expanded');}
+function openOv(id){document.getElementById(id).classList.add('open');}
+function closeOv(id){document.getElementById(id).classList.remove('open');}
+function showLd(msg){document.getElementById('ld').style.display='block';document.getElementById('ld-msg').textContent=msg;document.getElementById('go-btn').disabled=true;document.getElementById('go-btn').textContent='처리 중...';}
+function hideLd(){document.getElementById('ld').style.display='none';document.getElementById('go-btn').disabled=false;document.getElementById('go-btn').textContent='가져오기';}
+function clickAv(uid){if(uid==='u2'){document.getElementById('pn-in').value=S.u.u2.name!=='파트너'?S.u.u2.name:'';openOv('ov-partner');}}
+function savePartner(){const n=document.getElementById('pn-in').value.trim();if(!n)return;S.u.u2.name=n;stSave('partnerName',n);closeOv('ov-partner');renderAll();toast('✅ 이름 저장 완료!');}
+document.querySelectorAll('.ov').forEach(el=>el.addEventListener('click',e=>{if(e.target===el)closeOv(el.id);}));
+
+let _tt;
+function toast(msg){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');clearTimeout(_tt);_tt=setTimeout(()=>el.classList.remove('show'),2800);}
+function tick(){return new Promise(r=>setTimeout(r,30));}
+
+// ══════════════ 데이터 유틸 ══════════════
+function allTx(){return[...S.u.u1.tx,...S.u.u2.tx].sort((a,b)=>b.date.localeCompare(a.date)||(b.time||'').localeCompare(a.time||''));}
+function byMonth(tx){const{y,m}=S;return tx.filter(t=>{const d=new Date(t.date+'T00:00:00');return d.getFullYear()===y&&d.getMonth()===m;});}
+function sum(tx,type){return tx.filter(t=>t.type===type).reduce((a,t)=>a+Math.abs(t.amount),0);}
+function lastDay(y,m){return new Date(y,m+1,0).getDate();}
+function todayStr(){return new Date().toISOString().substring(0,10);}
+function pAmt(v){return parseFloat(String(v||0).replace(/,/g,''))||0;}
+function fmt(n){return Math.abs(n).toLocaleString('ko-KR');}
+function fmtS(n){if(n>=10000000)return(n/10000000).toFixed(1)+'천만';if(n>=1000000)return(n/10000).toFixed(0)+'만';if(n>=10000)return(n/10000).toFixed(1)+'만';return n.toLocaleString();}
+function fmtBytes(b){if(b<1024)return b+'B';if(b<1048576)return(b/1024).toFixed(1)+'KB';return(b/1048576).toFixed(1)+'MB';}
+function fmtDate(d){if(!d)return'';const dd=new Date(d);return`${dd.getFullYear()}-${p2(dd.getMonth()+1)}-${p2(dd.getDate())}`;}
+function p2(n){return String(n).padStart(2,'0');}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function relTime(t){const d=(new Date()-t)/60000;if(d<1)return'방금 동기화';if(d<60)return`${Math.floor(d)}분 전`;if(d<1440)return`${Math.floor(d/60)}시간 전`;return`${Math.floor(d/1440)}일 전`;}
+function mIcon(n){if(n.includes('카드')||n.includes('BC')||n.includes('신한')||n.includes('K-패스'))return'💳';if(n.includes('통장')||n.includes('은행')||n.includes('입출금'))return'🏦';if(n.includes('하이패스')||n.includes('Oil'))return'⛽';if(n.includes('청약'))return'🏠';return'💰';}
+
+// 초기화
+init();
+
+// ── PWA 서비스워커 등록 ──
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/OurWallet/sw.js').then(reg => {
+    console.log('SW 등록:', reg.scope);
+  }).catch(err => console.log('SW 등록 실패:', err));
+
+  // 서비스워커로부터 공유 파일 수신
+  navigator.serviceWorker.addEventListener('message', async e => {
+    if (e.data && e.data.type === 'SHARED_FILE') {
+      const { fileName, buffer } = e.data;
+      const file = new File([buffer], fileName,
+        { type: fileName.endsWith('.zip') ? 'application/zip' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }
+      );
+      _uid = (S.u.u2.name !== '파트너' && fileName.includes(S.u.u2.name)) ? 'u2' : 'u1';
+      S.pendingFile = file;
+      document.getElementById('dz-t').textContent = '✅ ' + fileName;
+      document.getElementById('dz-s').textContent = fmtBytes(file.size);
+      document.getElementById('go-btn').disabled = false;
+      document.getElementById('go-btn').textContent = '가져오기';
+      if (S.savedPw) {
+        document.getElementById('pw-in').value = S.savedPw;
+        toast('📂 ' + S.u[_uid].name + ' 파일 수신! 자동으로 가져오는 중...');
+        await tick();
+        doProcess();
+      } else {
+        openUpl();
+        toast('📂 파일이 수신됐어요! 비밀번호를 입력해주세요');
+      }
+    }
+  });
+}
+
+if (location.pathname === '/OurWallet/share-target') {
+  history.replaceState(null, '', '/');
+}
+</script>
+</body>
+</html>

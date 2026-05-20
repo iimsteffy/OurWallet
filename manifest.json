@@ -1,0 +1,43 @@
+{
+  "name": "같이가계부",
+  "short_name": "같이가계부",
+  "description": "부부/커플을 위한 공유 가계부",
+  "start_url": "/OurWallet/",
+  "scope": "/OurWallet/",
+  "display": "standalone",
+  "background_color": "#F4F2FB",
+  "theme_color": "#6C4FF6",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/OurWallet/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/OurWallet/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "share_target": {
+    "action": "/OurWallet/share-target",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [
+        {
+          "name": "file",
+          "accept": [
+            "application/zip",
+            ".zip",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".xlsx"
+          ]
+        }
+      ]
+    }
+  }
+}
